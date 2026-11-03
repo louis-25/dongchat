@@ -16,6 +16,7 @@ type Props = {
   onLoadOlder: () => void;
   hasMore: boolean;
   loadingOlder: boolean;
+  highlight?: string;
 };
 
 const NEAR_BOTTOM_PX = 80;
@@ -23,7 +24,7 @@ const LOAD_OLDER_PX = 40;
 const noop = () => {};
 
 // 방이 바뀌면 부모가 key로 다시 마운트한다(스크롤 기준 초기화).
-export function MessageList({ messages, readOnly = false, onOpenActions = noop, onOpenProfile, me, onReact, onLoadOlder, hasMore, loadingOlder }: Props) {
+export function MessageList({ messages, readOnly = false, onOpenActions = noop, onOpenProfile, me, onReact, onLoadOlder, hasMore, loadingOlder, highlight }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const last = useRef({ firstId: null as number | null, lastId: null as number | null, height: 0, nearBottom: true });
@@ -101,6 +102,7 @@ export function MessageList({ messages, readOnly = false, onOpenActions = noop, 
               onOpenProfile={onOpenProfile}
               me={me}
               onReact={onReact}
+              highlight={highlight}
             />
           ),
         )}

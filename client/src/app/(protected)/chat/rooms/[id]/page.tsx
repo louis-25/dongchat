@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ScreenHeader } from "@/components/chat/ScreenHeader";
@@ -60,6 +60,7 @@ export default function RoomPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [highlight, setHighlight] = useState(""); // 검색 결과로 이동한 뒤 말풍선에 칠할 검색어
   const [pollOpen, setPollOpen] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<MessageView | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
@@ -129,9 +130,27 @@ export default function RoomPage() {
         subtitle={room.isGroup ? String(participants.length) : undefined}
         onBack={back}
         actions={
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="채팅방 메뉴" className="flex size-10 items-center justify-center rounded-full pressable hover:bg-muted active:bg-muted">
-            <Menu className="size-6" />
-          </button>
+          <>
+            {highlight ? (
+              // 검색 중: 어떤 단어로 찾았는지 형광펜 칩으로
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label={`대화 검색: ${highlight}`}
+                className="flex h-8 max-w-28 items-center gap-1 rounded-full bg-highlight px-2.5 text-sm font-semibold text-highlight-foreground pressable"
+              >
+                <Search className="size-4 shrink-0" />
+                <span className="truncate">{highlight}</span>
+              </button>
+            ) : (
+              <button type="button" onClick={() => setSearchOpen(true)} aria-label="대화 검색" className="flex size-10 items-center justify-center rounded-full pressable hover:bg-muted active:bg-muted">
+                <Search className="size-6" />
+              </button>
+            )}
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="채팅방 메뉴" className="flex size-10 items-center justify-center rounded-full pressable hover:bg-muted active:bg-muted">
+              <Menu className="size-6" />
+            </button>
+          </>
         }
       />
       <RoomNotice
@@ -149,6 +168,7 @@ export default function RoomPage() {
         onLoadOlder={loadOlder}
         hasMore={hasMore}
         loadingOlder={loadingOlder}
+        highlight={highlight}
       />
       <Composer
         key={editTarget ? `edit-${editTarget.id}` : "new"}
@@ -213,7 +233,11 @@ export default function RoomPage() {
           onSelect={(emoji) => reactTo(pickerTarget.id, emoji)}
         />
       )}
-      <MessageSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} roomId={room.id} onPick={(id) => void jumpToMessage(id)} />
+      <MessageSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} roomId={room.id} onReset={() => setHighlight("")} onPick={(id, q) => {
+          setHighlight(q);
+          void jumpToMessage(id);
+        }}
+      />
       <CreatePollSheet open={pollOpen} onClose={() => setPollOpen(false)} roomId={room.id} />
       <InviteMembersSheet
         open={inviteOpen}
@@ -241,10 +265,6 @@ export default function RoomPage() {
         onInvite={() => {
           setMenuOpen(false);
           setInviteOpen(true);
-        }}
-        onSearch={() => {
-          setMenuOpen(false);
-          setSearchOpen(true);
         }}
         onCreatePoll={() => {
           setMenuOpen(false);

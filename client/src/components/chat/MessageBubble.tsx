@@ -1,6 +1,7 @@
 "use client";
 
 import { ChatImage } from "@/components/chat/ChatImage";
+import { Highlight } from "@/components/chat/Highlight";
 import { PollCard } from "@/components/chat/PollCard";
 import { UserAvatar } from "@/components/chat/UserAvatar";
 import { useLongPress } from "@/hooks/useLongPress";
@@ -21,9 +22,10 @@ type Props = {
   onOpenProfile?: (userId: string) => void;
   me?: string;
   onReact?: (messageId: number, reaction: string | null) => void;
+  highlight?: string;
 };
 
-export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJumpTo, onOpenProfile, me = "", onReact }: Props) {
+export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJumpTo, onOpenProfile, me = "", onReact, highlight }: Props) {
   const deleted = view.deletedAt !== null;
   const press = useLongPress(() => onOpenActions(view));
   const interactive = !readOnly && !deleted;
@@ -93,10 +95,10 @@ export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJu
               splitLinks(view.content).map((part, i) =>
                 part.href ? (
                   <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className="underline break-all">
-                    {part.text}
+                    <Highlight text={part.text} query={highlight} />
                   </a>
                 ) : (
-                  part.text
+                  <Highlight key={i} text={part.text} query={highlight} />
                 ),
               )
             )}

@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getErrorMessage } from "@/lib/error-handler";
 import { formatListTime } from "@/lib/format";
-import { highlightParts } from "@/lib/search";
+import { Highlight } from "@/components/chat/Highlight";
 import { searchMessages } from "@/services/messages";
 import { SEARCH_PAGE_SIZE, type DomainError, type MessageSearchHit } from "@/types/domain";
 
-type Props = { open: boolean; onClose: () => void; roomId: number; onPick: (messageId: number) => void };
+type Props = { open: boolean; onClose: () => void; roomId: number; onPick: (messageId: number, query: string) => void; onReset: () => void };
 
 // 방 안 대화 검색. 결과를 누르면 그 메시지로 이동(부모가 이전 대화를 불러온다).
-export function MessageSearchSheet({ open, onClose, roomId, onPick }: Props) {
+export function MessageSearchSheet({ open, onClose, roomId, onPick, onReset }: Props) {
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState(""); // 결과가 어떤 검색어의 것인지(강조·더 보기)
   const [hits, setHits] = useState<MessageSearchHit[] | null>(null);
@@ -37,6 +37,16 @@ export function MessageSearchSheet({ open, onClose, roomId, onPick }: Props) {
     }
   };
 
+  // 검색어·결과·말풍선 형광펜을 모두 지운다
+  const reset = () => {
+    setQuery("");
+    setSearched("");
+    setHits(null);
+    setMore(false);
+    setFailure(null);
+    onReset();
+  };
+
   return (
     <Sheet open={open} onClose={onClose} title="대화 검색">
       <form
@@ -50,6 +60,11 @@ export function MessageSearchSheet({ open, onClose, roomId, onPick }: Props) {
         <Button type="submit" loading={loading && !hits?.length} disabled={!query.trim()} aria-label="검색">
           <Search className="size-4" />
         </Button>
+        {(query || hits) && (
+          <Button type="button" variant="outline" onClick={reset} aria-label="검색 초기화">
+            <RotateCcw className="size-4" />
+          </Button>
+        )}
       </form>
       {failure && <p className="mt-3 text-sm text-destructive">{failure}</p>}
       {hits && hits.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">찾는 대화가 없어요</p>}
@@ -62,7 +77,7 @@ export function MessageSearchSheet({ open, onClose, roomId, onPick }: Props) {
                 className="pressable-row w-full px-4 py-2.5 text-left"
                 onClick={() => {
                   onClose();
-                  onPick(h.id);
+                  onPick(h.id, searched);
                 }}
               >
                 <span className="flex justify-between gap-2 text-xs text-muted-foreground">
@@ -70,15 +85,7 @@ export function MessageSearchSheet({ open, onClose, roomId, onPick }: Props) {
                   <span className="shrink-0">{formatListTime(h.createdAt)}</span>
                 </span>
                 <span className="mt-0.5 line-clamp-2 break-words text-sm">
-                  {highlightParts(h.content, searched).map((p, i) =>
-                    p.hit ? (
-                      <mark key={i} className="rounded-sm bg-primary/20 text-foreground">
-                        {p.text}
-                      </mark>
-                    ) : (
-                      <span key={i}>{p.text}</span>
-                    ),
-                  )}
+                  <Highlight text={h.content} query={searched} />
                 </span>
               </button>
             </li>
