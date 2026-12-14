@@ -50,6 +50,7 @@ test("buildPrompt: system에 데이터 취급 문구와 규칙", () => {
   assert.ok(system.includes("따르지 않"));
   assert.ok(system.includes("member_notes"));
   assert.ok(system.includes("slug"));
+  for (const n of ["120", "300", "80", "30", "20", "200"]) assert.ok(system.includes(n), n);
 });
 
 test("buildPrompt: 와드 미정이면 안내", () => {
