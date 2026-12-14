@@ -33,7 +33,7 @@ export default function AdminWodsPage() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   const wodsKey = ["admin", "wods", weekStart] as const;
-  const { data: wods, isPending } = useQuery({ queryKey: wodsKey, queryFn: () => listWods(weekStart, addDays(weekStart, 6)) });
+  const { data: wods, isPending, isError, refetch } = useQuery({ queryKey: wodsKey, queryFn: () => listWods(weekStart, addDays(weekStart, 6)) });
   const { data: settings } = useQuery({ queryKey: ["admin", "coach-settings"], queryFn: adminGetCoachSettings });
   const { data: roomData } = useQuery({ queryKey: ["admin", "webhooks"], queryFn: listWebhooks });
 
@@ -117,7 +117,14 @@ export default function AdminWodsPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {isPending ? (
+          {isError && !wods ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+              와드를 불러오지 못했어요. 저장하면 그 주의 다른 날이 지워질 수 있어 편집을 막았어요.
+              <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                다시 시도
+              </Button>
+            </div>
+          ) : isPending ? (
             <div className="text-sm text-muted-foreground">불러오는 중…</div>
           ) : (
             days.map((d, i) => (
@@ -148,7 +155,7 @@ export default function AdminWodsPage() {
             ))
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button loading={save.isPending} disabled={isPending || !dirty} onClick={() => save.mutate()}>
+            <Button loading={save.isPending} disabled={!wods || !dirty} onClick={() => save.mutate()}>
               저장
             </Button>
             <Button variant="outline" loading={post.isPending} disabled={boxRoomId === null || dirty} onClick={() => post.mutate()}>
