@@ -5,7 +5,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.20.0/helpers/beta/zod";
 import { z } from "npm:zod@4.6.7";
 import { buildPrompt, type CoachContext, type LogRow, type Msg } from "./prompt.ts";
-import { cleanPlan, type CoachPlan } from "./plan.ts";
+import { cleanPlan, secondAttempt, type CoachPlan } from "./plan.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -13,7 +13,7 @@ const MODEL = "claude-opus-5-5";
 const env = (name: string) => Deno.env.get(name) ?? "";
 const SECRET = env("COACH_WEBHOOK_SECRET");
 const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-// 시간 제한 60초, 실패 시 1회 재시도(스펙 §6)
+// 시간 제한 60초, 실패 시 1회 재시도(스펙 §6). 형식 오류 재생성의 시간 상한은 secondAttempt(plan.ts).
 const anthropic = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY"), timeout: 60_000, maxRetries: 1 });
 
 // 구조화 출력 스키마. API가 받지 않는 길이 제약은 SDK가 description 힌트로 옮긴다 → 실제 검사는 cleanPlan.
@@ -58,7 +58,7 @@ function must<T>(r: { data: T | null; error: { message: string } | null }, what:
   return r.data;
 }
 
-type Req = { id: number; user_id: string; plan_date: string; status: string };
+type Req = { id: number; user_id: string; request_date: string; plan_date: string; status: string };
 
 async function loadContext(req: Req): Promise<{ ctx: CoachContext; slugs: Set<string> } | null> {
   const uid = req.user_id, planDate = req.plan_date;
@@ -109,6 +109,7 @@ async function loadContext(req: Req): Promise<{ ctx: CoachContext; slugs: Set<st
       profile,
       logs: logRows,
       weekWods,
+      today: req.request_date,
       planDate,
       planWod,
       memberMessages,
@@ -119,10 +120,12 @@ async function loadContext(req: Req): Promise<{ ctx: CoachContext; slugs: Set<st
   };
 }
 
-type Outcome = { plan: CoachPlan } | { fail: "REFUSAL" | "INVALID_OUTPUT" };
+type Outcome = { plan: CoachPlan; model: string } | { fail: "REFUSAL" | "INVALID_OUTPUT" };
 
-async function generate(system: string, user: string, slugs: Set<string>): Promise<Outcome> {
+async function generate(system: string, user: string, slugs: Set<string>, startedAt: number): Promise<Outcome> {
   for (let attempt = 0; attempt < 2; attempt++) { // 형식이 틀리면 1회 다시 생성(§6.3)
+    const opts = attempt === 0 ? undefined : secondAttempt(Date.now() - startedAt);
+    if (opts === null) break; // 시간 예산 초과 → INVALID_OUTPUT
     // parse()는 거절·형식 오류를 예외로 바꿔 분류를 잃으므로 create()로 받고 직접 검사한다.
     const msg = await anthropic.beta.messages.create({
       model: MODEL,
@@ -132,7 +135,7 @@ async function generate(system: string, user: string, slugs: Set<string>): Promi
       output_config: { effort: "medium", format: FORMAT },
       fallbacks: "default", // 서버 측 거절 대체
       betas: ["server-side-fallback-2026-07-01"],
-    });
+    }, opts);
     if (msg.stop_reason === "refusal") return { fail: "REFUSAL" };
     const text = msg.content.find((b) => b.type === "text")?.text;
     let raw: unknown = null;
@@ -140,7 +143,7 @@ async function generate(system: string, user: string, slugs: Set<string>): Promi
       raw = text ? JSON.parse(text) : null;
     } catch { /* 잘린 출력 등 → 다시 생성 */ }
     const plan = cleanPlan(raw, slugs);
-    if (plan) return { plan };
+    if (plan) return { plan, model: msg.model }; // 대체 모델이 답했으면 그 모델
   }
   return { fail: "INVALID_OUTPUT" };
 }
@@ -151,20 +154,21 @@ async function fail(id: number, code: string) {
 }
 
 async function run(id: number) {
+  const startedAt = Date.now();
   try {
-    const r = await admin.from("coach_requests").select("id, user_id, plan_date, status").eq("id", id).maybeSingle();
+    const r = await admin.from("coach_requests").select("id, user_id, request_date, plan_date, status").eq("id", id).maybeSingle();
     if (r.error) throw new Error("query request");
     if (!r.data || r.data.status !== "pending") return; // TIMEOUT 처리됨·중복 호출
     const loaded = await loadContext(r.data);
     if (!loaded) return await fail(id, "API_ERROR");
 
     const { system, user } = buildPrompt(loaded.ctx);
-    const out = await generate(system, user, loaded.slugs);
+    const out = await generate(system, user, loaded.slugs, startedAt);
     if ("fail" in out) {
       console.warn("coach plan failed", id, out.fail);
       return await fail(id, out.fail);
     }
-    const { error } = await admin.rpc("coach_deliver", { p_request_id: id, p_plan: out.plan, p_model: MODEL });
+    const { error } = await admin.rpc("coach_deliver", { p_request_id: id, p_plan: out.plan, p_model: out.model });
     if (error) {
       console.error("coach_deliver failed", id, error.code);
       await fail(id, "API_ERROR");
@@ -188,6 +192,7 @@ Deno.serve(async (req) => {
   }
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) return reply(400);
 
-  EdgeRuntime.waitUntil(run(id));
+  // fail() 자체가 던져도 처리되지 않은 거부가 되지 않게(분류만 기록)
+  EdgeRuntime.waitUntil(run(id).catch((e) => console.error("coach run failed", id, e instanceof Error ? e.name : typeof e)));
   return reply(202);
 });

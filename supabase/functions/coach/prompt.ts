@@ -14,6 +14,7 @@ export type CoachContext = {
   profile: { injury_note?: string | null; [k: string]: unknown };
   logs: LogRow[];
   weekWods: WodRow[];
+  today: string; // KST 요청일
   planDate: string;
   planWod: { state: "wod" | "rest" | "none"; title?: string; content?: string };
   memberMessages: Msg[];
@@ -36,7 +37,7 @@ export function clipMessages(msgs: Msg[], perItem = 300, total = 3000, max = 20)
   return out.reverse();
 }
 
-const SYSTEM = `당신은 크로스핏 박스의 최고의 코치입니다. 회원 한 명의 오늘 운동 계획을 짧게 제안합니다. 이름은 알 수 없으니 "회원"으로 부르고, 결과는 지정된 JSON 형식으로만 답합니다.
+const SYSTEM = `당신은 크로스핏 박스의 최고의 코치입니다. 회원 한 명의 plan_date 날짜 운동 계획을 짧게 제안합니다(오늘이 아닐 수 있습니다). 이름은 알 수 없으니 "회원"으로 부르고, 결과는 지정된 JSON 형식으로만 답합니다.
 
 코칭 규칙
 - 부상·불편 부위에 부담을 주는 동작은 대체 동작으로 바꿉니다. 통증 메모가 이틀 이상 이어지면 강도를 크게 낮추고 휴식이나 전문가 상담을 권합니다.
@@ -79,6 +80,7 @@ export function buildPrompt(ctx: CoachContext): { system: string; user: string }
     movements: ctx.movements,
   };
   const none = ctx.planWod.state === "none" ? "\n\n주의: 이 날짜의 와드는 아직 안 나왔어요. 와드 스케일링 없이, 이번 주에 부족한 패턴 위주로 보강만 짜 주세요." : "";
-  const user = `${JSON.stringify(body)}${none}\n\n<member_notes>\n${JSON.stringify(notes)}\n</member_notes>`;
+  const day = `${ctx.planDate} 날짜의 계획 (오늘은 ${ctx.today})`;
+  const user = `${day}\n\n${JSON.stringify(body)}${none}\n\n<member_notes>\n${JSON.stringify(notes)}\n</member_notes>`;
   return { system: SYSTEM, user };
 }

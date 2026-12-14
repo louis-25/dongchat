@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanPlan } from "./plan.ts";
+import { cleanPlan, secondAttempt } from "./plan.ts";
 
 const slugs = new Set(["bird-dog", "cat-cow", "plank"]);
 const acc = (movement = "bird-dog", extra = {}) => ({ movement, sets: 3, reps: "10/10", load: null, tip: "허리 중립", ...extra });
@@ -56,4 +56,10 @@ test("wod_scaling·feedback 상한과 객체가 아닌 입력", () => {
 test("길이는 코드 포인트 기준", () => {
   assert.ok(cleanPlan(base({ headline: "😀".repeat(120) }), slugs));
   assert.equal(cleanPlan(base({ headline: "😀".repeat(121) }), slugs), null);
+});
+
+test("secondAttempt: 90초 전이면 남은 시간(최대 60초)·재시도 없이, 90초부터는 하지 않음", () => {
+  assert.deepEqual(secondAttempt(0), { timeout: 60_000, maxRetries: 0 });
+  assert.deepEqual(secondAttempt(85_000), { timeout: 55_000, maxRetries: 0 });
+  assert.equal(secondAttempt(90_000), null);
 });

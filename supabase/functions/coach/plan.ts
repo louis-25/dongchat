@@ -39,3 +39,11 @@ export function cleanPlan(raw: unknown, slugs: Set<string>): CoachPlan | null {
   }
   return { headline, wod_scaling, accessories: kept, mobility: mob, feedback };
 }
+
+// 두 번째 생성(형식 오류 재생성)의 요청 옵션. 요청 시작부터 잰 elapsedMs로 정한다.
+// 상한: 첫 시도 60초 × (1 + 재시도 1) ≈ 121초 → 90초가 지났으면 안 하고, 하면 재시도 없이 남은 시간만 써서
+// 전체 140초 이하(Supabase Free 벽시계 약 150초·클라 3분 규칙 안. 워커가 죽으면 coach_fail을 못 부른다).
+export function secondAttempt(elapsedMs: number): { timeout: number; maxRetries: 0 } | null {
+  if (elapsedMs >= 90_000) return null;
+  return { timeout: Math.min(60_000, 140_000 - elapsedMs), maxRetries: 0 };
+}
