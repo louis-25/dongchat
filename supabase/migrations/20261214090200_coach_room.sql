@@ -94,7 +94,7 @@ begin
   if jsonb_typeof(v_one_rm) <> 'object' or exists (
     select 1 from jsonb_each(v_one_rm) e
     where e.key not in ('back_squat', 'deadlift', 'clean', 'snatch', 'strict_press')
-       or jsonb_typeof(e.value) <> 'number' or e.value::numeric not between 1 and 500
+       or case when jsonb_typeof(e.value) = 'number' then e.value::numeric not between 1 and 500 else true end
   ) then
     raise exception 'VALIDATION_FAILED' using hint = '1RM은 1~500kg으로 입력해 주세요.';
   end if;
@@ -126,17 +126,17 @@ drop policy chat_rooms_select on public.chat_rooms;
 drop policy chat_room_participants_select on public.chat_room_participants;
 drop policy messages_select on public.messages;
 create policy chat_rooms_select on public.chat_rooms for select to authenticated
-  using ((select private.is_room_member(id)) or (select private.admin_can_view_room(id)));
+  using ((select private.is_room_member(id)) or ((select private.is_admin()) and private.admin_can_view_room(id)));
 create policy chat_room_participants_select on public.chat_room_participants for select to authenticated
-  using ((select private.is_room_member(room_id)) or (select private.admin_can_view_room(room_id)));
+  using ((select private.is_room_member(room_id)) or ((select private.is_admin()) and private.admin_can_view_room(room_id)));
 create policy messages_select on public.messages for select to authenticated
-  using ((select private.is_room_member(room_id)) or (select private.admin_can_view_room(room_id)));
+  using ((select private.is_room_member(room_id)) or ((select private.is_admin()) and private.admin_can_view_room(room_id)));
 
 drop policy chat_images_select on storage.objects;
 create policy chat_images_select on storage.objects for select to authenticated
   using (bucket_id = 'chat-images'
          and ((select private.is_room_member(private.image_room_id(name)))
-              or (select private.admin_can_view_room(private.image_room_id(name)))));
+              or ((select private.is_admin()) and private.admin_can_view_room(private.image_room_id(name)))));
 
 create or replace function private.can_receive_topic(p_topic text) returns boolean
 language sql stable security definer set search_path = ''
