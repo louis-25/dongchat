@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, lastEntry, recentFirst, requestStatus, shortDate } from "./coach-view.ts";
+import { addDays, mondayOf, lastEntry, recentFirst, requestStatus, shortDate } from "./coach-view.ts";
 import type { CoachRequest, Movement, WorkoutLog } from "../types/domain.ts";
 
 test("addDays·shortDate: 월·연 경계", () => {
@@ -31,4 +31,12 @@ test("lastEntry: 가장 최근 값", () => {
   assert.equal(lastEntry(logs, 3)?.reps, 10);
   assert.equal(lastEntry(logs, 1)?.reps, 5);
   assert.equal(lastEntry(logs, 2), null);
+});
+
+test("mondayOf: 월~일은 같은 월요일, 주 이동은 월·연 경계를 넘는다", () => {
+  assert.equal(mondayOf("2026-12-14"), "2026-12-14");
+  assert.equal(mondayOf("2026-12-20"), "2026-12-14");
+  assert.equal(mondayOf("2027-01-01"), "2026-12-28");
+  assert.equal(addDays(mondayOf("2026-12-28"), 7), "2027-01-04");
+  assert.equal(addDays("2026-03-02", -7), "2026-02-23");
 });

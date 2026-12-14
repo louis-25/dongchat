@@ -11,6 +11,12 @@ export const addDays = (date: string, n: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
+// 그 날짜가 속한 주의 월요일(KST 날짜 문자열 기준)
+export const mondayOf = (date: string): string => {
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0=일
+  return addDays(date, dow === 0 ? -6 : 1 - dow);
+};
+
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 // '2026-12-15' → '12/15 (화)'
 export const shortDate = (date: string): string => {

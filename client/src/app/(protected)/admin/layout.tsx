@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin/users", label: "사용자" },
   { href: "/admin/rooms", label: "채팅방" },
   { href: "/admin/webhooks", label: "웹훅" },
+  { href: "/admin/wods", label: "와드" },
 ];
 
 // 화면 노출 가드. 실제 권한 판정은 DB(관리자 RPC·RLS)가 한다.
