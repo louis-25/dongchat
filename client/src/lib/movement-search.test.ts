@@ -14,7 +14,7 @@ const slugs = (r: Movement[]) => r.map((m) => m.slug);
 
 test("한글·영문·별칭, 대소문자·공백 무시", () => {
   for (const q of ["백 스쿼트", "backsquat", "BS", "bs", " 백스쿼트 "]) assert.deepEqual(slugs(searchMovements(list, q)), ["back-squat"], q);
-  assert.deepEqual(slugs(searchMovements(list, "턱걸이")), ["pull-up"]);
+  for (const q of ["턱걸이", "pull up", "pullup", "Pull-up"]) assert.deepEqual(slugs(searchMovements(list, q)), ["pull-up"], q);
 });
 test("카테고리 필터", () => {
   assert.deepEqual(slugs(searchMovements(list, "", "gymnastics")), ["pull-up"]);

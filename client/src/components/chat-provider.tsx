@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import useAuth, { AUTH_QUERY_KEY } from "@/hooks/useAuth";
+import { COACH_QUERY_KEY } from "@/hooks/useCoach";
 import { FRIENDS_QUERY_KEY } from "@/hooks/useFriends";
 import { ROOMS_QUERY_KEY, useRooms } from "@/hooks/useRooms";
 import { withProfile } from "@/lib/chat-state";
@@ -109,6 +110,10 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         }
         void queryClient.invalidateQueries({ queryKey: FRIENDS_QUERY_KEY });
         if (e.profile.id === userId) void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
+        return;
+      }
+      if (e.type === "coach_request_updated") {
+        void queryClient.invalidateQueries({ queryKey: COACH_QUERY_KEY }); // 운동 탭: 요청 상태·새 계획
         return;
       }
       if (e.type !== "force_logout") {

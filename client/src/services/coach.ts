@@ -78,10 +78,10 @@ export async function requestCoachPlan(): Promise<number> {
 }
 
 export async function todayRequests(today: string): Promise<CoachRequest[]> {
-  const { data, error } = await db().from("coach_requests").select("id, request_date, plan_date, status, error_code").eq("request_date", today).order("id");
+  const { data, error } = await db().from("coach_requests").select("id, request_date, plan_date, status, error_code, created_at").eq("request_date", today).order("id");
   if (error) throw toDomainError(error);
   return data.map((r) => ({
-    id: r.id, requestDate: r.request_date, planDate: r.plan_date, status: r.status as CoachRequest["status"], errorCode: r.error_code,
+    id: r.id, requestDate: r.request_date, planDate: r.plan_date, status: r.status as CoachRequest["status"], errorCode: r.error_code, createdAt: r.created_at,
   }));
 }
 

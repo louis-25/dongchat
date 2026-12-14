@@ -205,7 +205,10 @@ export type WorkoutLog = {
 };
 
 export type CoachRequestStatus = "pending" | "done" | "failed";
-export type CoachRequest = { id: number; requestDate: string; planDate: string; status: CoachRequestStatus; errorCode: string | null };
+export type CoachRequest = {
+  id: number; requestDate: string; planDate: string; status: CoachRequestStatus; errorCode: string | null;
+  createdAt: string; // 3분 넘은 pending은 화면에서 실패로 본다(DB는 다음 요청 때 TIMEOUT 처리)
+};
 export type CoachPlan = {
   headline: string;
   wodScaling: string | null;

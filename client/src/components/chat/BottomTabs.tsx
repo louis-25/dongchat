@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle, Settings, Users } from "lucide-react";
+import { Dumbbell, MessageCircle, Settings, Users } from "lucide-react";
 import { useRoomSummaries } from "@/hooks/useRoomSummaries";
 import { badgeText } from "@/lib/format";
 import { totalUnread } from "@/lib/room-list";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/chat/friends", label: "친구", Icon: Users },
   { href: "/chat/rooms", label: "채팅", Icon: MessageCircle },
+  { href: "/chat/workout", label: "운동", Icon: Dumbbell },
   { href: "/chat/settings", label: "설정", Icon: Settings },
 ];
 
