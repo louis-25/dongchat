@@ -32,6 +32,7 @@ export type Room = {
   name: string | null;
   isGroup: boolean;
   ownerId: string | null;
+  isCoach: boolean; // AI 코치 방(1:1, 봇 + 회원)
   participants: Participant[];
 };
 
@@ -70,6 +71,7 @@ export type ChatMessage = {
   imagePath: string | null; // 사진 첫 장(chat-images 버킷 경로, 화면은 서명 URL)
   imagePaths: string[]; // 사진 전부(1~10장), 사진이 아니면 []
   pollId: number | null; // 투표 메시지면 polls.id(content는 "(투표) 질문")
+  coachPlanId: number | null; // 코치 계획 메시지면 coach_plans.id
   reactions: Reaction[];
   replyToId: number | null;
   editedAt: string | null;
@@ -114,7 +116,8 @@ export type UserEvent =
   | { type: "member_added"; roomId: number; userId: string }
   | { type: "member_removed"; roomId: number; userId: string }
   | { type: "force_logout"; reason: string; sessionId?: string }
-  | { type: "profile_updated"; profile: Profile };
+  | { type: "profile_updated"; profile: Profile }
+  | { type: "coach_request_updated"; requestId: number; status: CoachRequestStatus; planDate: string };
 
 // ---- 관리자 ----
 export type Page<T> = { items: T[]; total: number; page: number; limit: number };
@@ -168,3 +171,45 @@ export const isBanned = (bannedUntil: string | null, now: Date = new Date()): bo
 
 export const isPermanentBan = (bannedUntil: string | null): boolean =>
   bannedUntil !== null && new Date(bannedUntil).getUTCFullYear() >= 9999;
+
+// ---- AI 코치 ----
+export type MovementCategory = "weightlifting" | "gymnastics" | "monostructural" | "accessory" | "mobility";
+export type Measure = "weight_reps" | "reps" | "time" | "distance" | "calories";
+export type Movement = {
+  id: number; slug: string; nameKo: string; nameEn: string; aliases: string[];
+  category: MovementCategory; measure: Measure; cue: string; videoUrl: string | null;
+};
+// 휴식일이면 title·content = null. 행이 없으면 "아직 안 올림".
+export type Wod = { date: string; isRest: boolean; title: string | null; content: string | null };
+
+export type CoachLevel = "beginner" | "intermediate" | "advanced";
+export type CoachGoal = "strength" | "conditioning" | "weight_loss" | "gymnastics";
+export type Injury = "shoulder" | "lower_back" | "knee" | "wrist" | "elbow" | "hip" | "ankle" | "neck";
+export type OneRmKey = "back_squat" | "deadlift" | "clean" | "snatch" | "strict_press";
+export type CoachProfile = {
+  level: CoachLevel; goal: CoachGoal; injuries: Injury[]; injuryNote: string | null;
+  oneRm: Partial<Record<OneRmKey, number>>; daysPerWeek: number;
+};
+
+export type Rpe = "easy" | "moderate" | "hard" | "failed";
+export type WorkoutEntryInput = {
+  movementId: number; sets: number | null; reps: number | null; weightKg: number | null;
+  durationSec: number | null; distanceM: number | null; calories: number | null;
+};
+export type WorkoutLogInput = {
+  date: string; rpe: Rpe; memo: string | null; wodDone: boolean; wodResult: string | null; entries: WorkoutEntryInput[];
+};
+export type WorkoutLog = {
+  id: number; date: string; rpe: Rpe; memo: string | null; wodDone: boolean; wodResult: string | null;
+  entries: WorkoutEntryInput[];
+};
+
+export type CoachRequestStatus = "pending" | "done" | "failed";
+export type CoachRequest = { id: number; requestDate: string; planDate: string; status: CoachRequestStatus; errorCode: string | null };
+export type CoachPlan = {
+  headline: string;
+  wodScaling: string | null;
+  accessories: { movement: string; sets: number; reps: string | null; load: string | null; tip: string }[]; // movement = slug
+  mobility: { movement: string; duration: string } | null;
+  feedback: string;
+};

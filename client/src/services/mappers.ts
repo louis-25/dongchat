@@ -18,9 +18,9 @@ export const PARTICIPANT_SELECT = `user_id, joined_at, last_read_message_id, pro
 
 // me: "내가 참여한 방" 필터 전용(.eq("me.user_id", 나)). RLS는 관리자에게 모든 방을 보여 주므로 필수.
 // participants: 방의 전체 참여자.
-export const ROOM_SELECT = `id, name, is_group, created_by, me:chat_room_participants!inner(user_id), participants:chat_room_participants(${PARTICIPANT_SELECT})`;
+export const ROOM_SELECT = `id, name, is_group, is_coach, created_by, me:chat_room_participants!inner(user_id), participants:chat_room_participants(${PARTICIPANT_SELECT})`;
 
-export const MESSAGE_COLUMNS = "id, room_id, sender_id, kind, content, sticker, image_path, image_paths, poll_id, reply_to_id, edited_at, deleted_at, created_at";
+export const MESSAGE_COLUMNS = "id, room_id, sender_id, kind, content, sticker, image_path, image_paths, poll_id, coach_plan_id, reply_to_id, edited_at, deleted_at, created_at";
 // reply:reply_to_id(...) = 답장 대상(다대일). messages!fk 힌트는 자기참조에서 일대다로 해석되므로 쓰지 않는다.
 export const MESSAGE_SELECT = `${MESSAGE_COLUMNS}, sender:profiles!messages_sender_id_fkey(${PROFILE_COLUMNS}), reply:reply_to_id(${MESSAGE_COLUMNS}), reactions:message_reactions(user_id, reaction)`;
 
@@ -44,6 +44,7 @@ export type RoomRow = {
   id: number;
   name: string | null;
   is_group: boolean;
+  is_coach?: boolean; // 배포 전 DB는 없음
   created_by: string | null;
   participants: ParticipantRow[];
 };
@@ -57,6 +58,7 @@ export type MessageCoreRow = {
   image_path: string | null;
   image_paths?: string[] | null; // 예전 앱이 보낸 사진은 없음
   poll_id?: number | null; // 배포 전 DB는 없음
+  coach_plan_id?: number | null; // 배포 전 DB는 없음
   reply_to_id: number | null;
   reactions?: { user_id: string; reaction: string }[]; // 목록 조회에만
   edited_at: string | null;
@@ -75,6 +77,7 @@ export type MessagePayload = {
   imagePath?: string | null;
   imagePaths?: string[] | null;
   pollId?: number | null; // 배포 전 DB는 없음
+  coachPlanId?: number | null; // 배포 전 DB는 없음
   replyToId: number | null;
   createdAt: string;
 };
@@ -110,6 +113,7 @@ export const toRoom = (r: RoomRow): Room => ({
   name: r.name,
   isGroup: r.is_group,
   ownerId: r.created_by,
+  isCoach: r.is_coach ?? false,
   participants: r.participants
     .map(toParticipant)
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.user.id.localeCompare(b.user.id)),
@@ -127,6 +131,7 @@ export const toChatMessage = (r: MessageCoreRow): ChatMessage => ({
   imagePath: r.image_path,
   imagePaths: r.image_paths ?? (r.image_path ? [r.image_path] : []),
   pollId: r.poll_id ?? null,
+  coachPlanId: r.coach_plan_id ?? null,
   reactions: (r.reactions ?? []).map((x) => ({ userId: x.user_id, reaction: x.reaction })),
   replyToId: r.reply_to_id,
   editedAt: r.edited_at,
@@ -156,6 +161,7 @@ export const fromMessagePayload = (p: MessagePayload): ChatMessage => ({
   imagePath: p.imagePath ?? null,
   imagePaths: p.imagePaths ?? (p.imagePath ? [p.imagePath] : []),
   pollId: p.pollId ?? null,
+  coachPlanId: p.coachPlanId ?? null,
   reactions: [],
   replyToId: p.replyToId,
   editedAt: null,

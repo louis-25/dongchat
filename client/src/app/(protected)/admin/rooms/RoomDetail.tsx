@@ -36,7 +36,7 @@ export const RoomDetail = ({ room }: { room: AdminRoom }) => {
   );
 
   const chatRoom = useMemo<Room>(
-    () => ({ id: room.id, name: room.name, isGroup: room.isGroup, ownerId: room.createdBy, participants: [] }),
+    () => ({ id: room.id, name: room.name, isGroup: room.isGroup, ownerId: room.createdBy, isCoach: false, participants: [] }),
     [room.id, room.name, room.isGroup, room.createdBy],
   );
   const { messages, loadOlder, hasMore, loadingOlder, participants } = useChatMessages(chatRoom);

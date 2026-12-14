@@ -89,6 +89,7 @@ test("메시지 페이지: 최신순 행 → 오름차순, 발신자 프로필·
     imagePath: null,
     imagePaths: [],
     pollId: null,
+    coachPlanId: null,
     reactions: [],
     replyToId: 1,
     editedAt: null,
@@ -174,4 +175,18 @@ test("투표: poll_id·pollId를 그대로, 없으면 null", () => {
   const payload = { id: 7, roomId: 9, senderId: "a", content: "(투표) 점심", replyToId: null, createdAt: "t" };
   assert.equal(fromMessagePayload({ ...payload, pollId: 5 }).pollId, 5);
   assert.equal(fromMessagePayload(payload).pollId, null);
+});
+
+test("코치: coach_plan_id·coachPlanId, is_coach 매핑(없으면 null/false)", () => {
+  const page = toMessagePage([
+    { ...core(1, { coach_plan_id: 8 }), sender: null, reply: null },
+    { ...core(2), sender: null, reply: null },
+  ]);
+  assert.deepEqual(page.messages.map((m) => m.coachPlanId), [8, null]);
+  const payload = { id: 7, roomId: 9, senderId: "a", content: "계획", replyToId: null, createdAt: "t" };
+  assert.equal(fromMessagePayload({ ...payload, coachPlanId: 8 }).coachPlanId, 8);
+  assert.equal(fromMessagePayload(payload).coachPlanId, null);
+  const row = { id: 3, name: "AI 코치", is_group: false, created_by: null, participants: [] };
+  assert.equal(toRoom({ ...row, is_coach: true }).isCoach, true);
+  assert.equal(toRoom(row).isCoach, false);
 });
