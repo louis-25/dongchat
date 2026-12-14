@@ -86,21 +86,21 @@ export async function todayRequests(today: string): Promise<CoachRequest[]> {
 }
 
 // DB의 snake_case jsonb(supabase/functions/coach/plan.ts) → camelCase
-const toPlan = (j: unknown): CoachPlan => {
+const toPlan = (j: unknown, planDate: string): CoachPlan => {
   const p = j as { headline: string; wod_scaling: string | null; accessories: CoachPlan["accessories"]; mobility: CoachPlan["mobility"]; feedback: string };
-  return { headline: p.headline, wodScaling: p.wod_scaling, accessories: p.accessories, mobility: p.mobility, feedback: p.feedback };
+  return { planDate, headline: p.headline, wodScaling: p.wod_scaling, accessories: p.accessories, mobility: p.mobility, feedback: p.feedback };
 };
 
 export async function latestPlan(planDate: string): Promise<CoachPlan | null> {
-  const { data, error } = await db().from("coach_plans").select("plan").eq("plan_date", planDate).order("id", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await db().from("coach_plans").select("plan, plan_date").eq("plan_date", planDate).order("id", { ascending: false }).limit(1).maybeSingle();
   if (error) throw toDomainError(error);
-  return data ? toPlan(data.plan) : null;
+  return data ? toPlan(data.plan, data.plan_date) : null;
 }
 
 export async function getPlan(id: number): Promise<CoachPlan> {
-  const { data, error } = await db().from("coach_plans").select("plan").eq("id", id).single();
+  const { data, error } = await db().from("coach_plans").select("plan, plan_date").eq("id", id).single();
   if (error) throw toDomainError(error);
-  return toPlan(data.plan);
+  return toPlan(data.plan, data.plan_date);
 }
 
 // ---- 관리자 ----

@@ -1,4 +1,5 @@
 import { MovementArt } from "@/components/workout/MovementArt";
+import { shortDate } from "@/lib/coach-view";
 import type { CoachPlan, Movement } from "@/types/domain";
 
 type Props = { plan: CoachPlan; movements: Movement[] };
@@ -11,6 +12,7 @@ export function PlanView({ plan, movements }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="-mb-2 text-xs font-medium tabular-nums text-primary">{shortDate(plan.planDate)} 계획</p>
       <p className="text-[15px] font-semibold leading-snug">{plan.headline}</p>
       {plan.wodScaling && (
         <p className="rounded-xl bg-background px-3 py-2 text-sm leading-relaxed">

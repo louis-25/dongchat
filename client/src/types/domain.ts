@@ -210,6 +210,7 @@ export type CoachRequest = {
   createdAt: string; // 3분 넘은 pending은 화면에서 실패로 본다(DB는 다음 요청 때 TIMEOUT 처리)
 };
 export type CoachPlan = {
+  planDate: string; // YYYY-MM-DD
   headline: string;
   wodScaling: string | null;
   accessories: { movement: string; sets: number; reps: string | null; load: string | null; tip: string }[]; // movement = slug

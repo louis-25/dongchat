@@ -102,14 +102,30 @@ function Workout() {
         </section>
 
         <PlanSection title="오늘 계획" plan={coach.planToday} movements={movements} status={todayStatus} onRetry={requestPlan} retrying={coach.requestingPlan}>
-          {!coach.planToday && !todayStatus && (
-            <Button variant="outline" className="h-11 w-full bg-background" onClick={requestPlan} loading={coach.requestingPlan} disabled={!ready}>
-              오늘 계획 받기
+          {/* 계획이 있어도 다시 받을 수 있다(와드가 늦게 올라왔거나 프로필을 바꿨을 때). 한도·진행 중은 DB가 막는다 */}
+          {!todayStatus && (
+            <Button
+              variant={coach.planToday ? "ghost" : "outline"}
+              className={coach.planToday ? "h-11 w-full text-muted-foreground" : "h-11 w-full bg-background"}
+              onClick={requestPlan}
+              loading={coach.requestingPlan}
+              disabled={!ready}
+            >
+              {coach.planToday ? "다시 받기" : "오늘 계획 받기"}
             </Button>
           )}
         </PlanSection>
         {(coach.planTomorrow || tomorrowStatus) && (
-          <PlanSection title="내일 계획" plan={coach.planTomorrow} movements={movements} status={tomorrowStatus} onRetry={requestPlan} retrying={coach.requestingPlan} />
+          // 내일 계획은 기록 저장이 만든다 → 실패하면 기록 시트를 연다(requestCoachPlan은 오늘 계획을 만든다)
+          <PlanSection
+            title="내일 계획"
+            plan={coach.planTomorrow}
+            movements={movements}
+            status={tomorrowStatus}
+            onRetry={() => setLogOpen(true)}
+            retrying={false}
+            failedLabel="계획을 못 만들었어요 · 기록을 다시 저장하면 다시 만들어요"
+          />
         )}
 
         <div className="px-4 pt-4">
@@ -152,10 +168,11 @@ type SectionProps = {
   status: CoachRequestStatus | null;
   onRetry: () => void;
   retrying: boolean;
+  failedLabel?: string;
   children?: React.ReactNode;
 };
 
-function PlanSection({ title, plan, movements, status, onRetry, retrying, children }: SectionProps) {
+function PlanSection({ title, plan, movements, status, onRetry, retrying, failedLabel = "계획을 못 만들었어요 · 다시 시도", children }: SectionProps) {
   return (
     <section className="mx-4 mt-3 flex flex-col gap-3 rounded-2xl bg-muted p-4" aria-label={title}>
       <h2 className="text-xs text-muted-foreground">{title}</h2>
@@ -168,7 +185,7 @@ function PlanSection({ title, plan, movements, status, onRetry, retrying, childr
       {status === "failed" && (
         <button type="button" onClick={onRetry} disabled={retrying} className="pressable flex min-h-11 items-center gap-2 text-left text-sm text-destructive">
           {retrying ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
-          계획을 못 만들었어요 · 다시 시도
+          {failedLabel}
         </button>
       )}
       {plan && <PlanView plan={plan} movements={movements} />}
