@@ -1,5 +1,6 @@
 "use client";
 
+import { CoachPlanCard } from "@/components/chat/CoachPlanCard";
 import { ChatImage } from "@/components/chat/ChatImage";
 import { Highlight } from "@/components/chat/Highlight";
 import { PollCard } from "@/components/chat/PollCard";
@@ -34,6 +35,7 @@ export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJu
   const image = !deleted && view.imagePath !== null;
   // 관리자 열람(readOnly)은 투표 조회 권한이 없어 content("(투표) 질문")를 글로 보여 준다
   const poll = !deleted && !readOnly && view.pollId !== null;
+  const plan = !deleted && !readOnly && view.coachPlanId !== null;
   const showSender = !mine && first;
 
   const meta = last && (
@@ -68,7 +70,7 @@ export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJu
               "min-w-0 select-none whitespace-pre-wrap break-words px-3 py-2 text-[15px] leading-snug [-webkit-touch-callout:none]",
               mine ? "rounded-[18px_6px_18px_18px] bg-bubble-me text-bubble-me-foreground" : "rounded-[6px_18px_18px_18px] bg-bubble-them text-foreground",
               deleted && "bg-transparent italic text-muted-foreground ring-1 ring-border",
-              (sticker || image || poll) && "bg-transparent p-0",
+              (sticker || image || poll || plan) && "bg-transparent p-0",
             )}
           >
             {view.replyTo && !deleted && (
@@ -85,6 +87,8 @@ export function MessageBubble({ view, first, last, readOnly, onOpenActions, onJu
               "삭제된 메시지입니다"
             ) : poll ? (
               <PollCard roomId={view.roomId} pollId={view.pollId!} me={me} />
+            ) : plan ? (
+              <CoachPlanCard planId={view.coachPlanId!} fallback={view.content} />
             ) : image ? (
               <ChatImage paths={view.imagePaths} />
             ) : sticker ? (

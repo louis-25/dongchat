@@ -214,10 +214,11 @@ export default function RoomPage() {
         quickReactions={quickReactions(recentReactions)}
         onMoreReactions={setPickerTarget}
         onPinNotice={(v) => setNotice(v.id)}
+        isCoach={room.isCoach}
         onDelete={(v) => confirm("메시지를 삭제할까요?") && void deleteMessage(v.id, v.imagePaths)}
       />
       <ProfileSheet profile={profile} onClose={() => setProfileId(null)}>
-        {profile && room.isGroup && (
+        {profile && room.isGroup && !profile.isBot && (
           <Button className="h-12 w-full text-base" loading={isPending} onClick={() => {
               setProfileId(null); // 같은 화면이 새 방으로 바뀌어도 시트가 남지 않게
               openDirect(profile.username);

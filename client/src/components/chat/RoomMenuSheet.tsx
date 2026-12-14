@@ -26,7 +26,7 @@ type Props = {
 
 // 멤버 목록·내보내기(그룹방 방장만, DB도 같은 규칙)·나가기
 export function RoomMenuSheet({ open, onClose, room, participants, me, disabled, onLeave, onKick, muted, muting, onToggleMute, onInvite, onCreatePoll, hasNotice, onClearNotice }: Props) {
-  const canKick = room.isGroup && room.ownerId === me;
+  const canKick = room.isGroup && !room.isCoach && room.ownerId === me;
   return (
     <Sheet open={open} onClose={onClose} title={`대화 상대 ${participants.length}`}>
       <ul className="-mx-4 max-h-[50dvh] overflow-y-auto">
@@ -52,20 +52,22 @@ export function RoomMenuSheet({ open, onClose, room, participants, me, disabled,
           </li>
         ))}
       </ul>
-      {room.isGroup && (
+      {room.isGroup && !room.isCoach && (
         <Button variant="outline" className="mt-4 h-12 w-full text-base" disabled={disabled} onClick={onInvite}>
           <UserPlus className="size-5" />
           친구 초대
         </Button>
       )}
-      <Button variant="outline" className={room.isGroup ? "mt-2 h-12 w-full text-base" : "mt-4 h-12 w-full text-base"} loading={muting} onClick={onToggleMute}>
+      <Button variant="outline" className={room.isGroup && !room.isCoach ? "mt-2 h-12 w-full text-base" : "mt-4 h-12 w-full text-base"} loading={muting} onClick={onToggleMute}>
         {muted ? <Bell className="size-5" /> : <BellOff className="size-5" />}
         {muted ? "알림 켜기" : "알림 끄기"}
       </Button>
-      <Button variant="outline" className="mt-2 h-12 w-full text-base" onClick={onCreatePoll}>
-        <BarChart3 className="size-5" />
-        투표 만들기
-      </Button>
+      {!room.isCoach && (
+        <Button variant="outline" className="mt-2 h-12 w-full text-base" onClick={onCreatePoll}>
+          <BarChart3 className="size-5" />
+          투표 만들기
+        </Button>
+      )}
       {hasNotice && (
         <Button variant="outline" className="mt-2 h-12 w-full text-base" disabled={disabled} onClick={() => confirm("공지를 내릴까요?") && onClearNotice()}>
           <MegaphoneOff className="size-5" />
