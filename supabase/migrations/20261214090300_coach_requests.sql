@@ -151,6 +151,9 @@ declare
   v_plan_id bigint;
   v_message_id bigint;
 begin
+  -- 잠금 순서는 enqueue_coach_request와 같게: 프로필 → 요청(반대면 교착)
+  perform 1 from public.coach_profiles
+  where user_id = (select user_id from public.coach_requests where id = p_request_id) for update;
   select * into v_req from public.coach_requests where id = p_request_id for update;
   if not found or v_req.status <> 'pending' then
     return null;  -- TIMEOUT 처리됨·중복 전달
