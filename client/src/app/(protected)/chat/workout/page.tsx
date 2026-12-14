@@ -26,7 +26,7 @@ export default function WorkoutPage() {
 
 function Workout() {
   const coach = useCoach();
-  const { data: movements = [], isPending: movementsLoading } = useMovements();
+  const { data: movements = [], isSuccess: movementsReady, isError: movementsError } = useMovements();
   const toast = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -35,8 +35,9 @@ function Workout() {
   const [editingProfile, setEditingProfile] = useState(false);
 
   const needsProfile = !coach.profileLoading && coach.profile === null;
-  // 기록 시트는 오늘 기록·직전 값을 처음에 한 번 읽으므로 목록이 다 온 뒤에 연다
-  const ready = !needsProfile && !coach.profileLoading && !movementsLoading && !coach.logsLoading;
+  // 기록 시트는 오늘 기록·직전 값을 처음에 한 번 읽는다 → 실제로 받아 온 뒤에만 연다(실패한 빈 목록으로 저장하면 오늘 기록을 덮어쓴다)
+  const ready = !!coach.profile && movementsReady && coach.logsReady;
+  const loadFailed = coach.profileError || movementsError || coach.logsError;
   const closeLog = () => {
     setLogOpen(false);
     if (logParam) router.replace(pathname);
@@ -74,9 +75,21 @@ function Workout() {
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        {(loadFailed || coach.wodError) && (
+          <button
+            type="button"
+            onClick={() => void coach.reload()}
+            className="pressable mx-4 mt-3 flex min-h-11 w-[calc(100%-2rem)] items-center gap-2 rounded-xl bg-destructive/10 px-3 text-left text-sm text-destructive"
+          >
+            <RotateCw className="size-4 shrink-0" />
+            운동 정보를 불러오지 못했어요 · 다시 시도
+          </button>
+        )}
         <section className="mx-4 mt-3 rounded-2xl bg-muted p-4" aria-label="오늘 와드">
           <p className="text-xs text-muted-foreground">오늘 {shortDate(coach.today)} 와드</p>
-          {coach.wodLoading ? (
+          {coach.wodError ? (
+            <p className="mt-1 text-sm text-muted-foreground">와드를 불러오지 못했어요</p>
+          ) : coach.wodLoading ? (
             <div className="mt-2 h-6 w-1/2 animate-pulse rounded bg-background" />
           ) : wod && !wod.isRest ? (
             <>
@@ -105,9 +118,11 @@ function Workout() {
             오늘 운동 기록하기
           </Button>
         </div>
-        <div className="mt-3">
-          <WorkoutHistory logs={coach.logs} movements={movements} />
-        </div>
+        {coach.logsReady && (
+          <div className="mt-3">
+            <WorkoutHistory logs={coach.logs} movements={movements} />
+          </div>
+        )}
       </div>
 
       <WorkoutLogSheet

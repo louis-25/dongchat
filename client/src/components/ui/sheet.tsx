@@ -18,9 +18,10 @@ export function Sheet({ open, onClose, title, className, dismissible = true, chi
   return (
     <dialog
       ref={ref}
-      onCancel={(e) => !dismissible && e.preventDefault()}
+      // React는 안쪽 dialog(시트 안의 시트)의 cancel·close도 바깥 핸들러에 전달한다 → 자기 것만 처리
+      onCancel={(e) => e.target === ref.current && !dismissible && e.preventDefault()}
       // Chrome은 Esc를 연달아 누르면 cancel을 막아도 닫는다 → 닫히면 다시 연다
-      onClose={() => (dismissible ? onClose() : open && ref.current?.showModal())}
+      onClose={(e) => e.target === ref.current && (dismissible ? onClose() : open && ref.current?.showModal())}
       onClick={(e) => dismissible && e.target === ref.current && onClose()} // 바깥(backdrop) 클릭
       aria-label={title}
       className={cn(

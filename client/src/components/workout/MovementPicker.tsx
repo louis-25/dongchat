@@ -24,8 +24,13 @@ export function MovementPicker({ movements, selected, onToggle, onInfo }: Props)
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<MovementCategory | undefined>();
   const shown = searchMovements(movements, useDeferredValue(query), category);
+  // 보이는 칩은 36px, 누르는 영역은 위아래 여백까지 44px
   const chip = (active: boolean) =>
-    cn("pressable h-9 shrink-0 rounded-full px-3.5 text-sm", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground");
+    cn(
+      "pressable flex h-11 shrink-0 items-center text-sm",
+      "[&>span]:flex [&>span]:h-9 [&>span]:items-center [&>span]:rounded-full [&>span]:px-3.5",
+      active ? "[&>span]:bg-primary [&>span]:text-primary-foreground" : "[&>span]:bg-muted [&>span]:text-muted-foreground",
+    );
 
   return (
     <div className="flex flex-col gap-2">
@@ -40,13 +45,13 @@ export function MovementPicker({ movements, selected, onToggle, onInfo }: Props)
           className="h-11 pl-9"
         />
       </div>
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="group" aria-label="카테고리">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="카테고리">
         <button type="button" className={chip(!category)} aria-pressed={!category} onClick={() => setCategory(undefined)}>
-          전체
+          <span>전체</span>
         </button>
         {CATEGORIES.map((c) => (
           <button key={c} type="button" className={chip(category === c)} aria-pressed={category === c} onClick={() => setCategory(category === c ? undefined : c)}>
-            {CATEGORY_LABEL[c]}
+            <span>{CATEGORY_LABEL[c]}</span>
           </button>
         ))}
       </div>
