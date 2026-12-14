@@ -52,6 +52,14 @@
   --radius: 0.75rem;
 }
 
+/* 동작 그림(MovementArt): 두 장이 0.6초씩 번갈아 보인다. b는 -0.6s 지연으로 a와 반대 위상. */
+@theme {
+  --animate-movement-frame: movement-frame 1.2s steps(1) infinite;
+  @keyframes movement-frame {
+    50% { opacity: 0; }
+  }
+}
+
 /* 누르는 순간의 반응: 폰에는 hover가 없으므로 :active로 보여 준다. 빠르게(0.1초) 눌렀다 떼도 보이도록 짧은 전환. */
 @utility pressable {
   transition: transform 100ms ease-out, filter 100ms ease-out, background-color 100ms ease-out;
