@@ -48,8 +48,11 @@ declare
   v_days text;
 begin
   perform private.require_admin();
+  if p_week_start is null or extract(isodow from p_week_start) <> 1 then
+    raise exception 'VALIDATION_FAILED' using hint = '주는 월요일부터 시작해요.';
+  end if;
   select coach_bot_id, box_room_id into v_bot, v_room from private.coach_settings;
-  if p_week_start is null or v_room is null or not exists (
+  if v_room is null or not exists (
     select 1 from public.chat_rooms where id = v_room and is_group and not is_coach
   ) then
     raise exception 'VALIDATION_FAILED' using hint = '박스 단체방을 먼저 지정해 주세요.';

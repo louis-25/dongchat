@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 
 select tests.create_user('bx_user@test.com', '{"username":"bx_user"}');
 select tests.create_user('bx_other@test.com', '{"username":"bx_other"}');
@@ -20,6 +20,7 @@ reset role;
 
 select tests.login_as(tests.uid('bx_admin@test.com'));
 select throws_ok($$ select public.admin_post_week_to_box_room('2026-12-14') $$, 'P0001', 'VALIDATION_FAILED', '단체방 없이 올리기 불가');
+select throws_ok($$ select public.admin_post_week_to_box_room('2026-12-15') $$, 'P0001', 'VALIDATION_FAILED', '월요일이 아니면 불가');
 select throws_ok(format('select public.admin_set_box_room(%s)', current_setting('tests.dm')), 'P0001', 'VALIDATION_FAILED', '1:1 방 불가');
 select throws_ok(format('select public.admin_set_box_room(%s)', current_setting('tests.coach')), 'P0001', 'VALIDATION_FAILED', '코치 방 불가');
 select throws_ok($$ select public.admin_set_box_room(-1) $$, 'P0001', 'VALIDATION_FAILED', '없는 방 불가');
