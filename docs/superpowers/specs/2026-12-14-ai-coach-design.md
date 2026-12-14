@@ -144,7 +144,7 @@
 
 ### 4.7 `public.chat_rooms.is_coach`
 - `is_coach boolean not null default false`. 사용자 update grant 없음. 코치 방 생성 함수만 true로 만든다.
-- `list_my_rooms()`와 클라 방 조회(`ROOM_SELECT`)가 `isCoach`를 돌려준다.
+- 클라 방 조회(`ROOM_SELECT`)가 `isCoach`를 돌려준다(방 목록은 쓰지 않으므로 `list_my_rooms`는 그대로).
 
 ### 4.8 `private.coach_settings` (1행)
 - `id boolean PK default true check (id)`(1행 보장), `coach_bot_id uuid not null → profiles`, `box_room_id bigint null → chat_rooms on delete set null`.
@@ -202,7 +202,7 @@
 - 응답과 작업 분리: 요청을 받으면 바로 202를 돌려주고, 생성은 백그라운드로 계속한다(Supabase Edge의 `EdgeRuntime.waitUntil` — 구현 때 context7로 확인). 그래서 pg_net 시간 제한(기본 5초)에 걸리지 않는다. `timeout_milliseconds`는 그래도 명시(예: 10,000).
 - Claude 호출: 시간 제한 60초, 실패 시 1회 재시도.
 - 로그에 비밀·프롬프트·회원 글을 남기지 않는다(요청 id와 오류 분류만).
-- 모델: `claude-sonnet-5-5` 상수 하나. 구현 때 공식 문서로 모델 ID와 구조화 출력 방식을 확인한다.
+- 모델: `claude-opus-5-5`(effort `medium`) 상수 하나, 서버 측 거절 대체 `fallbacks: "default"`. 구현 때 공식 문서로 구조화 출력 방식을 확인한다.
 
 ### 6.1 넘기는 맥락 (service role로 읽음)
 - 코칭 프로필(이름·닉네임은 보내지 않는다, "회원"으로)
