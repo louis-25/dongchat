@@ -389,6 +389,8 @@ VAPID_PRIVATE_KEY = "env(VAPID_PRIVATE_KEY)"
 VAPID_SUBJECT = "env(VAPID_SUBJECT)"
 PUSH_WEBHOOK_SECRET = "env(PUSH_WEBHOOK_SECRET)"
 PUSH_ALLOW_HTTP = "env(PUSH_ALLOW_HTTP)"
+ANTHROPIC_API_KEY = "env(ANTHROPIC_API_KEY)"
+COACH_WEBHOOK_SECRET = "env(COACH_WEBHOOK_SECRET)"
 
 # DB 트리거(pg_net)가 JWT 없이 x-webhook-secret으로 호출한다 → 함수가 직접 검증.
 [functions.send-push]
@@ -396,6 +398,10 @@ verify_jwt = false
 
 # 외부 스크립트가 JWT 없이 웹훅 토큰(Bearer dch_…)으로 호출한다 → 함수·DB가 직접 검증.
 [functions.webhook]
+verify_jwt = false
+
+# DB(pg_net)가 JWT 없이 x-webhook-secret으로 계획 생성을 요청한다 → 함수가 직접 검증.
+[functions.coach]
 verify_jwt = false
 
 [analytics]

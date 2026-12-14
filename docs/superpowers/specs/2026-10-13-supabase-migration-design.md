@@ -214,6 +214,9 @@ RPC는 `raise exception '<CODE>' using hint = '<사용자 메시지>'`. services
 | `FRIEND_USER_NOT_FOUND`, `FRIEND_SELF_REQUEST`, `FRIEND_DUPLICATE` | 친구 요청 검증 |
 | `ADMIN_FORBIDDEN` | 관리자 아님 |
 | `VALIDATION_FAILED` | 길이·형식 |
+| `COACH_PROFILE_REQUIRED` | AI 코치: 코칭 프로필 없음 |
+| `COACH_DAILY_LIMIT` | AI 코치: 오늘 요청 3개(실패 포함) 다 씀 |
+| `COACH_BUSY` | AI 코치: 진행 중 요청 있음 |
 
 ---
 
