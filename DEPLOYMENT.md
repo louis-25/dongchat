@@ -32,26 +32,6 @@ select vault.create_secret('<PUSH_WEBHOOK_SECRET 값>', 'push_webhook_secret');
 
 `PUSH_ALLOW_HTTP`는 운영에 절대 설정하지 않는다 — 설정하지 않으면 알려진 브라우저 푸시 서비스(FCM·Mozilla·Windows·Apple)의 https 주소로만 발송한다(SSRF 방지).
 
-## 2-2. AI 코치
-```bash
-npx -y supabase@2.120.0 functions deploy coach --no-verify-jwt
-```
-비밀 두 개(`ANTHROPIC_API_KEY`, `COACH_WEBHOOK_SECRET`)를 올린다. 위 2번 주의처럼 `secrets set`은 로컬 `supabase/.env`도 함께 올리므로(로컬 `COACH_WEBHOOK_SECRET=local-dev-coach-secret`·빈 `ANTHROPIC_API_KEY`가 운영 값을 덮어씀) `supabase/.env`를 잠시 다른 이름으로 옮기고 이 두 값만 담은 파일로 올린 뒤 되돌린다:
-```bash
-mv supabase/.env supabase/.env.local-bak
-printf 'ANTHROPIC_API_KEY=<Anthropic 키>\nCOACH_WEBHOOK_SECRET=<임의의 긴 값>\n' > coach.env
-npx -y supabase@2.120.0 secrets set --env-file coach.env
-rm coach.env && mv supabase/.env.local-bak supabase/.env
-npx -y supabase@2.120.0 secrets list   # 두 이름이 있고 PUSH_* 해시가 그대로인지 확인
-```
-Studio SQL에서 웹훅 값(Vault) 설정 — 비밀은 위 `COACH_WEBHOOK_SECRET`과 같은 값:
-```sql
-select vault.create_secret('https://<ref>.supabase.co/functions/v1/coach', 'coach_webhook_url');
-select vault.create_secret('<COACH_WEBHOOK_SECRET 값>', 'coach_webhook_secret');
-```
-- Vault 값이 없으면 DB가 함수를 부르지 않는다(요청은 3분 뒤 `TIMEOUT`). 비밀이 다르면 함수가 401을 돌려 역시 `TIMEOUT`.
-- 확인: 운동 기록을 저장하고 `select status, error_code from public.coach_requests order by id desc limit 1;` → `done`이면 코치 방에 계획 메시지. `failed`의 `error_code`: `API_ERROR`(키·네트워크·API 오류 — Edge Function 로그에 요청 id와 오류 분류가 남는다), `REFUSAL`, `INVALID_OUTPUT`.
-
 ## 2-1. 수신 웹훅(외부 스크립트 → 채팅방)
 ```bash
 npx -y supabase@2.120.0 functions deploy webhook --no-verify-jwt
@@ -77,6 +57,36 @@ curl -X POST "https://<ref>.supabase.co/functions/v1/webhook" \
 - 응답: 200 `{"posted": n}`, 401 토큰 틀림·봇이 방에서 강퇴됨, 400 빈 본문, 413 20,000자 초과 또는 나눈 뒤 10조각 초과, 405 POST 아님.
 - 2,000자가 넘으면 줄 단위로 나눠 여러 메시지(최대 10개)로 올린다. `http(s)://` 주소는 앱에서 누를 수 있다.
 - Windows 명령줄의 `-d '한글'`은 시스템 코드페이지로 넘어가 글자가 깨진다. 한글은 UTF-8 파일(`--data-binary @파일`)로 보낸다.
+
+## 2-2. AI 코치
+아래 순서를 지킨다. 클라이언트는 새 컬럼(`rooms.is_coach`, `messages.coach_plan_id`)을 읽으므로 `db push` 전에 배포하면 모든 방·메시지 조회가 깨진다. 반대로 `db push` 뒤 함수·비밀·Vault가 늦으면 기록을 저장할 때마다 요청이 실패로 남고 하루 한도를 쓴다.
+1. `npx -y supabase@2.120.0 db push` (코치 마이그레이션)
+2. 함수 배포:
+   ```bash
+   npx -y supabase@2.120.0 functions deploy coach --no-verify-jwt
+   ```
+3. 비밀 두 개(`ANTHROPIC_API_KEY`, `COACH_WEBHOOK_SECRET`)를 올린다. 위 2번 주의처럼 `secrets set`은 로컬 `supabase/.env`도 함께 올리므로(로컬 `COACH_WEBHOOK_SECRET=local-dev-coach-secret`·빈 `ANTHROPIC_API_KEY`가 운영 값을 덮어씀) `supabase/.env`를 잠시 다른 이름으로 옮기고 이 두 값만 담은 파일로 올린 뒤 되돌린다. 값은 명령줄에 쓰지 않는다(셸 기록에 남는다) — git이 무시하는 `supabase/.env.coach.local`을 만들어 편집기로 채운다:
+   ```
+   ANTHROPIC_API_KEY=<Anthropic 키>
+   COACH_WEBHOOK_SECRET=<임의의 긴 값>
+   ```
+   ```bash
+   git check-ignore supabase/.env.coach.local   # 경로가 출력되면 무시됨
+   mv supabase/.env supabase/.env.local-bak
+   npx -y supabase@2.120.0 secrets set --env-file supabase/.env.coach.local
+   mv supabase/.env.local-bak supabase/.env
+   npx -y supabase@2.120.0 secrets list   # 두 이름이 있고 PUSH_* 해시가 그대로인지 확인
+   ```
+   4번까지 끝나면 `supabase/.env.coach.local`을 지운다(4번에 웹훅 비밀을 한 번 더 쓴다).
+4. Studio SQL에서 웹훅 값(Vault) 설정 — 비밀은 위 `COACH_WEBHOOK_SECRET`과 같은 값:
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/coach', 'coach_webhook_url');
+   select vault.create_secret('<COACH_WEBHOOK_SECRET 값>', 'coach_webhook_secret');
+   ```
+5. 그다음 클라이언트(브랜치)를 병합해 Vercel에 배포한다.
+
+- Vault 값이 없으면 DB가 함수를 부르지 않는다(요청은 3분 뒤 `TIMEOUT`). 비밀이 다르면 함수가 401을 돌려 역시 `TIMEOUT`.
+- 확인: 운동 기록을 저장하고 `select status, error_code from public.coach_requests order by id desc limit 1;` → `done`이면 코치 방에 계획 메시지. `failed`의 `error_code`: `API_ERROR`(키·네트워크·API 오류 — Edge Function 로그에 요청 id와 오류 분류가 남는다), `REFUSAL`, `INVALID_OUTPUT`.
 
 ## 3. Vercel
 - Root Directory: `client`, Framework: Next.js, Install: `pnpm install`
