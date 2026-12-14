@@ -77,8 +77,10 @@ export async function requestCoachPlan(): Promise<number> {
   return data;
 }
 
-export async function todayRequests(today: string): Promise<CoachRequest[]> {
-  const { data, error } = await db().from("coach_requests").select("id, request_date, plan_date, status, error_code, created_at").eq("request_date", today).order("id");
+// 오늘 만든 요청 + 오늘 이후 계획의 요청(자정 직전 기록이 만든 요청이 자정 뒤에도 보이게)
+export async function currentRequests(today: string): Promise<CoachRequest[]> {
+  const { data, error } = await db().from("coach_requests").select("id, request_date, plan_date, status, error_code, created_at")
+    .or(`request_date.eq.${today},plan_date.gte.${today}`).order("id");
   if (error) throw toDomainError(error);
   return data.map((r) => ({
     id: r.id, requestDate: r.request_date, planDate: r.plan_date, status: r.status as CoachRequest["status"], errorCode: r.error_code, createdAt: r.created_at,

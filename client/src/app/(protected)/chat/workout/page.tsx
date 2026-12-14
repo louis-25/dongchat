@@ -37,7 +37,7 @@ function Workout() {
   const needsProfile = !coach.profileLoading && coach.profile === null;
   // 기록 시트는 오늘 기록·직전 값을 처음에 한 번 읽는다 → 실제로 받아 온 뒤에만 연다(실패한 빈 목록으로 저장하면 오늘 기록을 덮어쓴다)
   const ready = !!coach.profile && movementsReady && coach.logsReady;
-  const loadFailed = coach.profileError || movementsError || coach.logsError;
+  const loadFailed = coach.profileError || movementsError || coach.logsError || coach.planError;
   const closeLog = () => {
     setLogOpen(false);
     if (logParam) router.replace(pathname);
@@ -109,7 +109,7 @@ function Workout() {
               className={coach.planToday ? "h-11 w-full text-muted-foreground" : "h-11 w-full bg-background"}
               onClick={requestPlan}
               loading={coach.requestingPlan}
-              disabled={!ready}
+              disabled={!ready || coach.planError}
             >
               {coach.planToday ? "다시 받기" : "오늘 계획 받기"}
             </Button>

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, requestStatus, STALE_PENDING_MS } from "@/lib/coach-view";
 import { kstToday } from "@/lib/workout-entry";
 import {
-  getCoachProfile, latestPlan, listMovements, listWods, listWorkoutLogs, requestCoachPlan, saveWorkoutLog, todayRequests, upsertCoachProfile,
+  getCoachProfile, latestPlan, listMovements, listWods, listWorkoutLogs, requestCoachPlan, saveWorkoutLog, currentRequests, upsertCoachProfile,
 } from "@/services/coach";
 
 // 모든 코치 쿼리는 ["coach", ...] 아래 — coach_request_updated 수신 시 ChatProvider가 통째로 무효화한다.
@@ -24,7 +24,7 @@ export const useCoach = () => {
   const wods = useQuery({ queryKey: ["coach", "wods", today], queryFn: () => listWods(today, today) });
   const planToday = useQuery({ queryKey: ["coach", "plan", today], queryFn: () => latestPlan(today) });
   const planTomorrow = useQuery({ queryKey: ["coach", "plan", tomorrow], queryFn: () => latestPlan(tomorrow) });
-  const requests = useQuery({ queryKey: ["coach", "requests", today], queryFn: () => todayRequests(today) });
+  const requests = useQuery({ queryKey: ["coach", "requests", today], queryFn: () => currentRequests(today) });
   const logs = useQuery({ queryKey: ["coach", "logs"], queryFn: () => listWorkoutLogs(30) });
 
   const saveLog = useMutation({ mutationFn: saveWorkoutLog, onSettled: invalidate });
@@ -52,6 +52,8 @@ export const useCoach = () => {
     wodError: wods.isError,
     planToday: planToday.data ?? null,
     planTomorrow: planTomorrow.data ?? null,
+    // 계획·요청을 못 읽으면 받은 계획·진행 중 요청이 안 보인다 → 다시 받기를 막는다(한도 낭비·COACH_BUSY)
+    planError: planToday.isError || planTomorrow.isError || requests.isError,
     requests: requests.data ?? [],
     latestRequest: latest && { ...latest, status: requestStatus(latest, now) },
     logs: logs.data ?? [],

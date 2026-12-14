@@ -131,6 +131,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
       // 구독 전(로그인 직후·재연결)에 보낸 통지는 받지 못하고, 그사이 무효화된 세션은 가입 자체가 거부된다.
       // 어느 쪽이든 세션 상태(get_me)와 방 목록을 다시 확인(§8.3) → 무효면 AUTH_SESSION_REVOKED로 useAuth가 로그아웃.
       void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: COACH_QUERY_KEY }); // 끊긴 사이 놓친 coach_request_updated
       void refreshRooms();
     });
   }, [userId, refreshRooms, dropRoom, queryClient, emit]);

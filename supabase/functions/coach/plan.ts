@@ -12,17 +12,21 @@ const len = (s: string) => [...s].length;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, min: number, max: number): v is string => typeof v === "string" && len(v) >= min && len(v) <= max;
 const strOrNull = (v: unknown, max: number): v is string | null => v === null || str(v, 1, max);
+// 구조화 출력 스키마는 ""를 허용한다 → 선택 칸의 빈 문자열은 "없음"(null)으로 받는다.
+const blank = (v: unknown) => (v === "" ? null : v);
 
 export function cleanPlan(raw: unknown, slugs: Set<string>): CoachPlan | null {
   if (!isObj(raw)) return null;
-  const { headline, wod_scaling, accessories, mobility, feedback } = raw;
+  const { headline, accessories, mobility, feedback } = raw;
+  const wod_scaling = blank(raw.wod_scaling);
   if (!str(headline, 1, 120) || !strOrNull(wod_scaling, 300) || !str(feedback, 0, 200)) return null;
   if (!Array.isArray(accessories) || accessories.length > 4) return null;
 
   const kept: CoachPlan["accessories"] = [];
   for (const a of accessories) {
     if (!isObj(a)) return null;
-    const { movement, sets, reps, load, tip } = a;
+    const { movement, sets, tip } = a;
+    const reps = blank(a.reps), load = blank(a.load);
     if (typeof sets !== "number" || !Number.isInteger(sets) || sets < 1 || sets > 10) return null;
     if (!strOrNull(reps, 30) || !strOrNull(load, 30) || !str(tip, 0, 80)) return null;
     if (typeof movement !== "string" || !slugs.has(movement)) continue; // 없는 slug 항목은 버린다

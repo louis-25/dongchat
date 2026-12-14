@@ -23,6 +23,12 @@ test("없는 slug 보강은 버리고, 모두 버려지면 null", () => {
   assert.equal(cleanPlan(base({ accessories: [acc("nope")] }), slugs), null);
 });
 
+test("빈 문자열 wod_scaling·reps·load는 null로 받는다(스키마는 \"\"를 허용)", () => {
+  const p = cleanPlan(base({ wod_scaling: "", accessories: [acc("bird-dog", { reps: "", load: "" })] }), slugs);
+  assert.equal(p?.wod_scaling, null);
+  assert.deepEqual([p?.accessories[0].reps, p?.accessories[0].load], [null, null]);
+});
+
 test("headline 길이: 0자, 121자는 거절, 120자는 통과", () => {
   assert.equal(cleanPlan(base({ headline: "" }), slugs), null);
   assert.equal(cleanPlan(base({ headline: "가".repeat(121) }), slugs), null);
