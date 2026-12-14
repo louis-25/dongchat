@@ -99,7 +99,8 @@ const RACK_AT = [12, -10], BACK_AT = [-13, -5];
 // legsOver: in a deep squat the knees pass in front of the bar
 const racked = (make, legsOver = false) => { const c = rel(make({}), ...RACK_AT); const f = make({ arms: both({ to: c, bend: -1 }) }); const legs = f.svg.slice(0, 2); return [...(legsOver ? f.svg.slice(2) : f.svg), { ...plate(c), under: legsOver ? legs : undefined }, ...(legsOver ? legs.map(over) : [])]; };
 
-const setup = () => F({ hip: [37, 83], torso: -24, legs: both(plant(50)), arms: both([90, 90]) });
+// deadlift start: hips back, near-vertical shins, plate just in front of the shins so legs and knees stay readable
+const setup = () => { const f = F({ hip: [33, 82], torso: -30, legs: both(plant(46)), arms: both([75, 75]) }); return G(...f.svg, plate(f.J.hand[0])); };
 const overhead = (f) => plate(f.J.hand[0]);
 
 const M = {};
@@ -117,8 +118,8 @@ M["front-squat"] = {
   b: () => G(...racked((e) => squat(54, -68, e), true)),
 };
 M["deadlift"] = {
-  a: () => { const f = setup(); return G(...f.svg, plate(f.J.hand[0])); },
-  b: () => { const f = standing(50, { torso: -93, arms: both([90, 90]) }); return G(...f.svg, plate(f.J.hand[0])); },
+  a: setup,
+  b: () => { const f = standing(46, { torso: -93, arms: both([90, 90]) }); return G(...f.svg, plate(f.J.hand[0])); },
 };
 M["clean"] = {
   a: M["deadlift"].a,
@@ -154,12 +155,12 @@ M["burpee"] = {
   b: () => G(...F({ hip: [56, 58], torso: -90, ...OH, legs: [[88, 92], [92, 88]], feet: [70, 70] }).svg),
 };
 M["pull-up"] = {
-  a: () => [bar(22), ...F({ hip: [60, 79], torso: -90, neck: 15, armsFront: true, legs: both([100, 170]), feet: [90, 90], arms: both([-90, -90]) }).svg],
+  a: () => [bar(22), ...F({ hip: [55.5, 78.6], torso: -80, neck: 45, headFront: true, legs: [[100, 165], [92, 160]], feet: [90, 90], arms: both([-90, -90]) }).svg],
   b: () => [bar(22), ...F({ hip: [56.9, 49], torso: -92, neck: 13, headFront: true, legs: both([100, 170]), feet: [90, 90], arms: both({ to: [60, 22], bend: 1 }) }).svg],
 };
 M["toes-to-bar"] = {
-  a: () => [bar(12), ...F({ hip: [60, 69], torso: -90, neck: 12, armsFront: true, legs: both([86, 86]), feet: [55, 55], arms: both([-90, -90]) }).svg],
-  b: () => [bar(12), ...F({ hip: [60.4, 56.4], torso: -125, neck: 35, legs: both([-80, -80]), feet: [-55, -55], arms: both({ to: [60, 12], bend: 1 }) }).svg],
+  a: () => [bar(12), ...F({ hip: [55.5, 68.6], torso: -80, neck: 45, headFront: true, legs: [[82, 84], [94, 96]], feet: [55, 55], arms: both([-90, -90]) }).svg],
+  b: () => [bar(12), ...F({ hip: [60, 50], torso: -141, neck: 0, legs: [[-61, -61], [-55, -55]], feet: [-30, -25], arms: both({ to: [60, 12], bend: 1 }) }).svg],
 };
 const box = thin(4, "M66 94H104V112H66Z");
 M["box-jump"] = {
@@ -183,7 +184,7 @@ M["sit-up"] = {
 };
 M["lunge"] = {
   a: () => G(...standing(50).svg),
-  b: () => G(...F({ hip: [50, 85], torso: -90, legs: [plant(70), plant(30, 102, 1)], feet: [0, 60], arms: SIDE }).svg),
+  b: () => G(...F({ hip: [50, 89], torso: -90, legs: [[0, 90], [98, 178]], feet: [0, 20], arms: SIDE }).svg),
 };
 
 const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">`;
